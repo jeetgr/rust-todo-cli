@@ -1,48 +1,44 @@
 use std::env;
 
 enum Command {
-    Add,
+    Add(String),
     List,
-    Delete,
+    Delete(String),
     Unknown(String),
 }
 
 fn main() {
     let args: Vec<String> = env::args().collect();
 
-    match args.get(1) {
-        Some(command) => {
-            let parsed_command = parse_command(command.as_str());
-
-            match parsed_command {
-                Command::Add => handle_add(&args),
-                Command::List => handle_list(),
-                Command::Delete => handle_delete(),
-                Command::Unknown(cmd) => println!("Unknown command: {}", cmd),
-            }
-        }
-        None => {
-            println!("Missing command!");
-        }
+    match parse_command(&args) {
+        Command::Add(text) => handle_add(text),
+        Command::List => handle_list(),
+        Command::Delete(id) => handle_delete(id),
+        Command::Unknown(cmd) => println!("Unknown command: {}", cmd),
     }
 }
 
-fn parse_command(command: &str) -> Command {
-    match command {
-        "add" => Command::Add,
-        "list" => Command::List,
-        "delete" => Command::Delete,
-        _ => Command::Unknown(command.to_string()),
+fn parse_command(args: &[String]) -> Command {
+    match args.get(1).map(|s| s.as_str()) {
+        Some("add") => {
+            let text = args[2..].join(" ");
+            Command::Add(text)
+        }
+        Some("list") => Command::List,
+        Some("delete") => {
+            let id = args.get(2).cloned().unwrap_or_default();
+            Command::Delete(id)
+        }
+        Some(cmd) => Command::Unknown(cmd.to_string()),
+        None => Command::Unknown("Missing command!".to_string()),
     }
 }
 
-fn handle_add(args: &[String]) {
-    let todo_text = args[2..].join(" ");
-
-    if todo_text.is_empty() {
+fn handle_add(text: String) {
+    if text.is_empty() {
         println!("Please provide a todo item");
     } else {
-        println!("Adding todo: {}", todo_text);
+        println!("Adding todo: {}", text);
     }
 }
 
@@ -50,6 +46,6 @@ fn handle_list() {
     println!("Ran List");
 }
 
-fn handle_delete() {
-    println!("Ran Delete");
+fn handle_delete(id: String) {
+    println!("Deleting todo with id: {}", id);
 }
