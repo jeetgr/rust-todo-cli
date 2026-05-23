@@ -1,5 +1,8 @@
 use serde::{Deserialize, Serialize};
 use std::env;
+use std::fs;
+
+const DB_PATH: &str = "todos.json";
 
 enum Command {
     Add(String),
@@ -45,9 +48,18 @@ fn parse_command(args: &[String]) -> Command {
 fn handle_add(text: String) {
     if text.is_empty() {
         println!("Please provide a todo item");
-    } else {
-        println!("Adding todo: {}", text);
+        return;
     }
+
+    let mut todos = load_todos();
+    let id = todos.len() as u32 + 1;
+    todos.push(Todo {
+        id,
+        text: text.clone(),
+        completed: false,
+    });
+    save_todos(&todos);
+    println!("Added todo #{}: {}", id, text);
 }
 
 fn handle_list() {
@@ -56,4 +68,14 @@ fn handle_list() {
 
 fn handle_delete(id: String) {
     println!("Deleting todo with id: {}", id);
+}
+
+fn load_todos() -> Vec<Todo> {
+    let content = fs::read_to_string(DB_PATH).unwrap_or_default();
+    serde_json::from_str(&content).unwrap_or_default()
+}
+
+fn save_todos(todos: &[Todo]) {
+    let content = serde_json::to_string_pretty(todos).expect("Failed to serialize todos");
+    fs::write(DB_PATH, content).expect("Failed to write todos");
 }
