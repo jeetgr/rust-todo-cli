@@ -52,7 +52,7 @@ fn handle_add(text: String) -> Result<()> {
     }
 
     let mut todos = load_todos()?;
-    let id = todos.len() as u32 + 1;
+    let id = todos.iter().map(|t| t.id).max().unwrap_or(0) + 1;
     todos.push(Todo {
         id,
         text: text.clone(),
