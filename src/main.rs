@@ -1,3 +1,4 @@
+use serde::{Deserialize, Serialize};
 use std::env;
 
 enum Command {
@@ -5,6 +6,13 @@ enum Command {
     List,
     Delete(String),
     Unknown(String),
+}
+
+#[derive(Serialize, Deserialize)]
+struct Todo {
+    id: u32,
+    text: String,
+    completed: bool,
 }
 
 fn main() {
