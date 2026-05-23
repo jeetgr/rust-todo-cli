@@ -12,9 +12,13 @@ pub struct Cli {
 
 #[derive(Subcommand)]
 pub enum Command {
+    #[command(about = "Add a new todo item")]
     Add { text: Vec<String> },
+    #[command(about = "List all todos")]
     List,
+    #[command(about = "Delete a todo by ID")]
     Delete { id: u32 },
+    #[command(about = "Mark a todo as complete by ID")]
     Complete { id: u32 },
 }
 
