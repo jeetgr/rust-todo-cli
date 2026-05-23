@@ -8,9 +8,8 @@ const DB_PATH: &str = "todos.json";
 enum Command {
     Add(String),
     List,
-    Delete(String),
-    Complete(String),
-    Unknown(String),
+    Delete(u32),
+    Complete(u32),
 }
 
 #[derive(Serialize, Deserialize)]
@@ -23,25 +22,38 @@ struct Todo {
 fn main() -> Result<()> {
     let args: Vec<String> = env::args().collect();
 
-    match parse_command(&args) {
+    match parse_command(&args)? {
         Command::Add(text) => handle_add(text)?,
         Command::List => handle_list()?,
         Command::Delete(id) => handle_delete(id)?,
         Command::Complete(id) => handle_complete(id)?,
-        Command::Unknown(cmd) => println!("Unknown command: {}", cmd),
     }
 
     Ok(())
 }
 
-fn parse_command(args: &[String]) -> Command {
+fn parse_command(args: &[String]) -> Result<Command> {
     match args.get(1).map(|s| s.as_str()) {
-        Some("add") => Command::Add(args[2..].join(" ")),
-        Some("list") => Command::List,
-        Some("delete") => Command::Delete(args.get(2).cloned().unwrap_or_default()),
-        Some("complete") => Command::Complete(args.get(2).cloned().unwrap_or_default()),
-        Some(cmd) => Command::Unknown(cmd.to_string()),
-        None => Command::Unknown("Missing command!".to_string()),
+        Some("add") => Ok(Command::Add(args[2..].join(" "))),
+        Some("list") => Ok(Command::List),
+        Some("delete") => {
+            let id = args
+                .get(2)
+                .ok_or_else(|| anyhow::anyhow!("Missing ID for delete"))?
+                .parse::<u32>()
+                .map_err(|_| anyhow::anyhow!("Invalid ID for delete"))?;
+            Ok(Command::Delete(id))
+        }
+        Some("complete") => {
+            let id = args
+                .get(2)
+                .ok_or_else(|| anyhow::anyhow!("Missing ID for complete"))?
+                .parse::<u32>()
+                .map_err(|_| anyhow::anyhow!("Invalid ID for complete"))?;
+            Ok(Command::Complete(id))
+        }
+        Some(cmd) => anyhow::bail!("Unknown command: {}", cmd),
+        None => anyhow::bail!("Missing command!"),
     }
 }
 
@@ -53,13 +65,13 @@ fn handle_add(text: String) -> Result<()> {
 
     let mut todos = load_todos()?;
     let id = todos.iter().map(|t| t.id).max().unwrap_or(0) + 1;
+    println!("Added todo #{}: {}", id, text);
     todos.push(Todo {
         id,
-        text: text.clone(),
+        text,
         completed: false,
     });
     save_todos(&todos)?;
-    println!("Added todo #{}: {}", id, text);
     Ok(())
 }
 
@@ -79,17 +91,8 @@ fn handle_list() -> Result<()> {
     Ok(())
 }
 
-fn handle_delete(id: String) -> Result<()> {
+fn handle_delete(id: u32) -> Result<()> {
     let mut todos = load_todos()?;
-
-    let id: u32 = match id.parse() {
-        Ok(n) => n,
-        Err(_) => {
-            println!("Invalid id: {}", id);
-            return Ok(());
-        }
-    };
-
     let original_len = todos.len();
     todos.retain(|todo| todo.id != id);
 
@@ -103,16 +106,8 @@ fn handle_delete(id: String) -> Result<()> {
     Ok(())
 }
 
-fn handle_complete(id: String) -> Result<()> {
+fn handle_complete(id: u32) -> Result<()> {
     let mut todos = load_todos()?;
-
-    let id: u32 = match id.parse() {
-        Ok(n) => n,
-        Err(_) => {
-            println!("Invalid id: {}", id);
-            return Ok(());
-        }
-    };
 
     match todos.iter_mut().find(|t| t.id == id) {
         Some(todo) => {
@@ -127,8 +122,12 @@ fn handle_complete(id: String) -> Result<()> {
 }
 
 fn load_todos() -> Result<Vec<Todo>> {
-    let content = fs::read_to_string(DB_PATH).unwrap_or_default();
-    Ok(serde_json::from_str(&content).unwrap_or_default())
+    match fs::read_to_string(DB_PATH) {
+        Ok(content) => serde_json::from_str(&content)
+            .map_err(|e| anyhow::anyhow!("Failed to parse todos.json: {}", e)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(vec![]),
+        Err(e) => Err(anyhow::anyhow!("Failed to read todos.json: {}", e)),
+    }
 }
 
 fn save_todos(todos: &[Todo]) -> Result<()> {
