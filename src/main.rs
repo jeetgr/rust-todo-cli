@@ -8,6 +8,7 @@ enum Command {
     Add(String),
     List,
     Delete(String),
+    Complete(String),
     Unknown(String),
 }
 
@@ -25,6 +26,7 @@ fn main() {
         Command::Add(text) => handle_add(text),
         Command::List => handle_list(),
         Command::Delete(id) => handle_delete(id),
+        Command::Complete(id) => handle_complete(id),
         Command::Unknown(cmd) => println!("Unknown command: {}", cmd),
     }
 }
@@ -39,6 +41,10 @@ fn parse_command(args: &[String]) -> Command {
         Some("delete") => {
             let id = args.get(2).cloned().unwrap_or_default();
             Command::Delete(id)
+        }
+        Some("complete") => {
+            let id = args.get(2).cloned().unwrap_or_default();
+            Command::Complete(id)
         }
         Some(cmd) => Command::Unknown(cmd.to_string()),
         None => Command::Unknown("Missing command!".to_string()),
@@ -97,6 +103,27 @@ fn handle_delete(id: String) {
 
     save_todos(&todos);
     println!("Deleted todo #{}", id);
+}
+
+fn handle_complete(id: String) {
+    let mut todos = load_todos();
+
+    let id: u32 = match id.parse() {
+        Ok(n) => n,
+        Err(_) => {
+            println!("Invalid id: {}", id);
+            return;
+        }
+    };
+
+    match todos.iter_mut().find(|t| t.id == id) {
+        Some(todo) => {
+            todo.completed = true;
+            save_todos(&todos);
+            println!("Completed todo #{}", id);
+        }
+        None => println!("No todo found with id: {}", id),
+    }
 }
 
 fn load_todos() -> Vec<Todo> {
