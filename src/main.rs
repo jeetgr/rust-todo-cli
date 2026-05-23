@@ -63,7 +63,17 @@ fn handle_add(text: String) {
 }
 
 fn handle_list() {
-    println!("Ran List");
+    let todos = load_todos();
+
+    if todos.is_empty() {
+        println!("No todos yet!");
+        return;
+    }
+
+    for todo in &todos {
+        let status = if todo.completed { "✓" } else { "✗" };
+        println!("[{}] #{}: {}", status, todo.id, todo.text);
+    }
 }
 
 fn handle_delete(id: String) {
