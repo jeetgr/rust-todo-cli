@@ -1,37 +1,21 @@
 use crate::models::Todo;
 use crate::storage::{load_todos, save_todos};
 use anyhow::Result;
+use clap::{Parser, Subcommand};
 
-pub enum Command {
-    Add(String),
-    List,
-    Delete(u32),
-    Complete(u32),
+#[derive(Parser)]
+#[command(name = "todo", about = "A simple CLI todo app")]
+pub struct Cli {
+    #[command(subcommand)]
+    pub command: Command,
 }
 
-pub fn parse_command(args: &[String]) -> Result<Command> {
-    match args.get(1).map(|s| s.as_str()) {
-        Some("add") => Ok(Command::Add(args[2..].join(" "))),
-        Some("list") => Ok(Command::List),
-        Some("delete") => {
-            let id = args
-                .get(2)
-                .ok_or_else(|| anyhow::anyhow!("Missing ID for delete"))?
-                .parse::<u32>()
-                .map_err(|_| anyhow::anyhow!("Invalid ID for delete"))?;
-            Ok(Command::Delete(id))
-        }
-        Some("complete") => {
-            let id = args
-                .get(2)
-                .ok_or_else(|| anyhow::anyhow!("Missing ID for complete"))?
-                .parse::<u32>()
-                .map_err(|_| anyhow::anyhow!("Invalid ID for complete"))?;
-            Ok(Command::Complete(id))
-        }
-        Some(cmd) => anyhow::bail!("Unknown command: {}", cmd),
-        None => anyhow::bail!("Missing command!"),
-    }
+#[derive(Subcommand)]
+pub enum Command {
+    Add { text: Vec<String> },
+    List,
+    Delete { id: u32 },
+    Complete { id: u32 },
 }
 
 pub fn handle_add(text: String) -> Result<()> {
