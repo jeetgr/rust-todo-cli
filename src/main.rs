@@ -77,7 +77,26 @@ fn handle_list() {
 }
 
 fn handle_delete(id: String) {
-    println!("Deleting todo with id: {}", id);
+    let mut todos = load_todos();
+
+    let id: u32 = match id.parse() {
+        Ok(n) => n,
+        Err(_) => {
+            println!("Invalid id: {}", id);
+            return;
+        }
+    };
+
+    let original_len = todos.len();
+    todos.retain(|todo| todo.id != id);
+
+    if todos.len() == original_len {
+        println!("No todo found with id: {}", id);
+        return;
+    }
+
+    save_todos(&todos);
+    println!("Deleted todo #{}", id);
 }
 
 fn load_todos() -> Vec<Todo> {
